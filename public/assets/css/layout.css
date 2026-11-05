@@ -1,0 +1,348 @@
+/* public/assets/css/layout.css
+   Estructura general (header, menú de usuario) y páginas de cuenta. */
+
+/* ===== Base ===== */
+body {
+    background-color: #050b14 !important;
+    color: #e2e8f0 !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+}
+
+.text-cyan { color: #00d2ff !important; }
+.text-gold { color: #ffc107 !important; }
+
+.app-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.main-wrapper {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-width: 0;
+    background-color: #050b14;
+}
+
+.main-content-area {
+    flex-grow: 1;
+    padding: 30px;
+}
+
+/* ===== Barra superior ===== */
+.top-navbar {
+    background: #0d1117;
+    border-bottom: 1px solid rgba(0, 255, 204, 0.15);
+    padding: 12px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.top-logo-area {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: #ffffff;
+}
+
+.top-logo-text {
+    font-weight: 900;
+    font-size: 1.3rem;
+    letter-spacing: 0.5px;
+    background: linear-gradient(135deg, #00f2fe, #00ffcc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.wallet-badge {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(0, 255, 204, 0.3);
+    border-radius: 12px;
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.balance-amount {
+    color: #00ffcc;
+    font-weight: 800;
+    font-size: 1rem;
+}
+
+.btn-top-recharge {
+    background: linear-gradient(135deg, #00c853, #00e676);
+    color: #000000 !important;
+    font-weight: 800;
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.btn-top-recharge:hover {
+    box-shadow: 0 0 10px rgba(0, 230, 118, 0.6);
+    transform: scale(1.03);
+}
+
+/* ===== Menú de usuario desplegable ===== */
+.user-menu { position: relative; }
+
+.user-profile-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 6px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+.user-profile-btn:hover,
+.user-menu.open .user-profile-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: #00ffcc;
+    color: #00ffcc;
+}
+
+.user-avatar-placeholder {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #7b2cbf, #9d4edd);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    color: #ffffff;
+    font-size: 0.85rem;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.user-avatar-placeholder img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.user-caret {
+    font-size: 0.7rem;
+    opacity: 0.7;
+    transition: transform 0.2s ease;
+}
+
+.user-menu.open .user-caret { transform: rotate(180deg); }
+
+.user-dropdown {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    min-width: 280px;
+    padding: 8px;
+    background: #0d1b1f;
+    border: 1px solid rgba(0, 255, 204, 0.25);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: opacity 0.18s, transform 0.18s, visibility 0.18s;
+    z-index: 2000;
+}
+
+.user-menu.open .user-dropdown {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.dd-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin-bottom: 6px;
+    border-radius: 10px;
+    background: rgba(0, 255, 204, 0.06);
+}
+
+.dd-header .user-avatar-placeholder {
+    width: 40px;
+    height: 40px;
+    font-size: 1rem;
+}
+
+.dd-header-name {
+    font-weight: 800;
+    font-size: 0.95rem;
+    color: #ffffff;
+    line-height: 1.2;
+}
+
+.dd-header-mmr { font-size: 0.72rem; color: #94a3b8; }
+.dd-header-mmr strong { color: #00d2ff; }
+
+.user-dropdown a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    color: #e8f1f2;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.user-dropdown a i { width: 18px; text-align: center; color: #00ffcc; }
+.user-dropdown a:hover { background: rgba(0, 255, 204, 0.12); color: #00ffcc; }
+.user-dropdown a.danger i { color: #ff6b6b; }
+.user-dropdown a.danger:hover { background: rgba(255, 70, 70, 0.15); color: #ff6b6b; }
+
+.dd-badge {
+    margin-left: auto;
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 20px;
+}
+.dd-badge.ok { background: rgba(0, 230, 118, 0.15); color: #00e676; }
+.dd-badge.pendiente { background: rgba(255, 193, 7, 0.15); color: #ffc107; }
+
+.dd-sep { height: 1px; background: rgba(255, 255, 255, 0.08); margin: 6px 4px; }
+
+/* ===== Páginas de cuenta (perfil, configuración, Steam, Discord, retiro) ===== */
+.yp-page { max-width: 920px; margin: 0 auto; }
+
+.yp-card {
+    background: linear-gradient(145deg, #0b1726, #07121f);
+    border: 1px solid #1e3a5f;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+.yp-card h2,
+.yp-card h3 { color: #00d2ff; font-weight: 800; }
+
+.yp-muted { color: #94a3b8; }
+
+.yp-stat {
+    background: #060d16;
+    border: 1px solid #1e3a5f;
+    border-radius: 12px;
+    padding: 14px 16px;
+    height: 100%;
+}
+.yp-stat small { color: #94a3b8; display: block; font-size: 0.75rem; }
+.yp-stat strong { color: #ffffff; font-size: 1.25rem; }
+
+.yp-chip {
+    display: inline-block;
+    background: #122840;
+    color: #00d2ff;
+    border: 1px solid #1f4773;
+    border-radius: 8px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin: 0 6px 6px 0;
+}
+
+.yp-conn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #060d16;
+    border: 1px solid #1e3a5f;
+    border-radius: 12px;
+    padding: 14px 16px;
+}
+.yp-conn .yp-conn-icon { font-size: 1.6rem; color: #00ffcc; }
+
+.yp-btn {
+    background: linear-gradient(135deg, #00f2fe, #00ffcc);
+    color: #000000 !important;
+    font-weight: 800;
+    border: none;
+    border-radius: 10px;
+    padding: 9px 20px;
+    text-decoration: none;
+    display: inline-block;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.yp-btn:hover { box-shadow: 0 0 14px rgba(0, 255, 204, 0.5); transform: translateY(-1px); }
+
+.yp-btn-danger {
+    background: rgba(220, 53, 69, 0.15);
+    border: 1px solid rgba(220, 53, 69, 0.5);
+    color: #ff8585 !important;
+    font-weight: 700;
+    border-radius: 10px;
+    padding: 8px 16px;
+    cursor: pointer;
+}
+.yp-btn-danger:hover { background: #dc3545; color: #ffffff !important; }
+
+/* Formularios con el tema marino */
+.input-marino {
+    background-color: #122136 !important;
+    border: 1px solid #23436d !important;
+    color: #ffffff !important;
+    border-radius: 6px;
+}
+.input-marino:focus {
+    border-color: #00d2ff !important;
+    background-color: #152740 !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 8px rgba(0, 210, 255, 0.4);
+}
+.input-marino:disabled,
+.input-marino[readonly] { opacity: 0.65; }
+
+.btn-rol-marino {
+    background-color: #122136 !important;
+    border: 1px solid #00a8e8 !important;
+    color: #00d2ff !important;
+    font-weight: 500;
+}
+.btn-check:checked + .btn-rol-marino {
+    background-color: #00a8e8 !important;
+    color: #000000 !important;
+    font-weight: bold;
+    box-shadow: 0 0 10px rgba(0, 210, 255, 0.6);
+}
+
+/* Estados de retiro */
+.estado-pill {
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 20px;
+}
+.estado-pill.pendiente { background: rgba(255, 193, 7, 0.15); color: #ffc107; }
+.estado-pill.aprobado  { background: rgba(0, 230, 118, 0.15); color: #00e676; }
+.estado-pill.rechazado { background: rgba(255, 70, 70, 0.15); color: #ff6b6b; }
+
+@media (max-width: 768px) {
+    .top-navbar { padding: 10px 14px; }
+    .top-logo-text { display: none; }
+    .main-content-area { padding: 16px; }
+}

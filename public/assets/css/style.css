@@ -1,0 +1,69 @@
+/* Temática Tiburoncín / Océano Profundo */
+body {
+    background-color: #08121e !important; /* Azul Marino Profundo */
+    color: #e2e8f0 !important;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* Tarjeta Principal */
+.card-tiburoncin {
+    background: linear-gradient(145deg, #0f1c2e, #0a1523) !important;
+    border: 1px solid #1e3a5f !important;
+    box-shadow: 0 8px 32px rgba(0, 168, 232, 0.15) !important;
+    border-radius: 12px;
+}
+
+/* Campos de entrada (Inputs) */
+.input-marino {
+    background-color: #060d16 !important;
+    border: 1px solid #1f3a60 !important;
+    color: #ffffff !important;
+    border-radius: 8px;
+}
+
+.input-marino:focus {
+    border-color: #00a8e8 !important;
+    box-shadow: 0 0 8px rgba(0, 168, 232, 0.4) !important;
+    outline: none;
+}
+
+.input-marino::placeholder {
+    color: #64748b !important;
+}
+
+/* Textos destacados */
+.text-cyan-neon {
+    color: #00d2ff !important;
+}
+
+.text-gold {
+    color: #ffc107 !important;
+}
+
+/* Botones de roles */
+.btn-rol-marino {
+    border: 1px solid #00a8e8 !important;
+    color: #00d2ff !important;
+    background-color: #0a192f !important;
+}
+
+.btn-check:checked + .btn-rol-marino {
+    background-color: #00a8e8 !important;
+    color: #08121e !important;
+    font-weight: bold;
+    box-shadow: 0 0 10px rgba(0, 210, 255, 0.6);
+}
+
+/* Botón Principal */
+.btn-tiburoncin {
+    background: linear-gradient(90deg, #ffb703, #fb8500) !important;
+    color: #000000 !important;
+    border: none !important;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.btn-tiburoncin:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(251, 133, 0, 0.4);
+}
