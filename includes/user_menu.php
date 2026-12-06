@@ -59,13 +59,13 @@ $inicial = strtoupper(substr($nombre_usuario ?? 'U', 0, 1));
     </button>
 
     <div class="user-dropdown" role="menu">
-        <a href="/cuenta/perfil.php" role="menuitem"><i class="bi bi-person-circle"></i> Ver perfil</a>
-        <a href="/cuenta/configuracion.php" role="menuitem"><i class="bi bi-gear"></i> Configuración de la cuenta</a>
-        <a href="/auth/steam.php" role="menuitem"><i class="bi bi-steam"></i> Steam</a>
-        <a href="/cuenta/discord.php" role="menuitem"><i class="bi bi-discord"></i> Discord</a>
-        <a href="/billetera/retirar.php" role="menuitem"><i class="bi bi-bank"></i> Retirar</a>
+        <a href="<?= BASE_URL ?>/cuenta/perfil.php" role="menuitem"><i class="bi bi-person-circle"></i> Ver perfil</a>
+        <a href="<?= BASE_URL ?>/cuenta/configuracion.php" role="menuitem"><i class="bi bi-gear"></i> Configuración de la cuenta</a>
+        <a href="<?= BASE_URL ?>/auth/steam.php" role="menuitem"><i class="bi bi-steam"></i> Steam</a>
+        <a href="<?= BASE_URL ?>/cuenta/discord.php" role="menuitem"><i class="bi bi-discord"></i> Discord</a>
+        <a href="<?= BASE_URL ?>/billetera/retirar.php" role="menuitem"><i class="bi bi-bank"></i> Retirar</a>
         <div class="dd-sep"></div>
-        <a href="/auth/logout.php" role="menuitem" class="danger"><i class="bi bi-box-arrow-right"></i> Cerrar sesión</a>
+        <a href="<?= BASE_URL ?>/auth/logout.php" role="menuitem" class="danger"><i class="bi bi-box-arrow-right"></i> Cerrar sesión</a>
     </div>
 </div>
 

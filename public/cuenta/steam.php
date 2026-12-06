@@ -8,7 +8,7 @@ requiere_login();
 
 $u = usuario_actual($pdo);
 if (!$u) {
-    header('Location: /auth/logout.php');
+    header('Location: ' . BASE_URL . '/auth/logout.php');
     exit;
 }
 
@@ -46,7 +46,7 @@ require_once __DIR__ . '/../../includes/header.php';
                     <div class="fw-bold text-white">Sin vincular</div>
                     <small class="yp-muted">Te llevaremos a Steam para que confirmes tu cuenta. Nunca vemos tu contraseña de Steam.</small>
                 </div>
-                <a class="yp-btn" href="/auth/steam.php">Vincular con Steam</a>
+                <a class="yp-btn" href="<?= BASE_URL ?>/auth/steam.php">Vincular con Steam</a>
             </div>
         <?php endif; ?>
     </div>

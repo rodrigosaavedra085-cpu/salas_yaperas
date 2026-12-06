@@ -44,8 +44,9 @@ try {
 
         $stmt = $pdo->prepare("SELECT COUNT(*) FROM sala_jugadores WHERE sala_id = ? AND tipo_slot = 'titular'");
         $stmt->execute([$sala_id]);
-        if ((int) $stmt->fetchColumn() >= 10) {
-            throw new RuntimeException('Ya hay 10 titulares. Mueve a alguien a reserva primero.');
+        $max_titulares = jugadores_por_sala($sala);
+        if ((int) $stmt->fetchColumn() >= $max_titulares) {
+            throw new RuntimeException('Ya hay ' . $max_titulares . ' titulares. Mueve a alguien a reserva primero.');
         }
     } else {
         throw new RuntimeException('Acción no válida.');

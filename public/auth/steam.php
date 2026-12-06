@@ -14,7 +14,7 @@ requiere_login();
 function steam_fallo(string $mensaje): void
 {
     set_flash('error', $mensaje);
-    header('Location: /cuenta/steam.php');
+    header('Location: ' . BASE_URL . '/cuenta/steam.php');
     exit;
 }
 
@@ -61,7 +61,7 @@ foreach (['openid_signed', 'openid_sig', 'openid_assoc_handle', 'openid_claimed_
 // La respuesta debe haber sido pensada para ESTE sitio y ESTA página
 $retorno    = parse_url($_GET['openid_return_to']);
 $hostActual = explode(':', $_SERVER['HTTP_HOST'])[0];
-if (($retorno['host'] ?? '') !== $hostActual || ($retorno['path'] ?? '') !== '/auth/steam.php') {
+if (($retorno['host'] ?? '') !== $hostActual || ($retorno['path'] ?? '') !== BASE_PATH . '/auth/steam.php') {
     steam_fallo('La respuesta de Steam no corresponde a este sitio.');
 }
 
@@ -109,5 +109,5 @@ try {
 }
 
 set_flash('ok', '¡Steam vinculado correctamente!');
-header('Location: /cuenta/steam.php');
+header('Location: ' . BASE_URL . '/cuenta/steam.php');
 exit;

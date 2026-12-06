@@ -51,11 +51,10 @@ try {
         $estaba_en_juego = ($sala['estado'] === 'en_juego');
     }
 
-    $monto = round((float) $sala['monto_apuesta'], 2);
-
-    $stmt = $pdo->prepare('SELECT usuario_id FROM sala_jugadores WHERE sala_id = ?');
+    // Cada jugador recupera exactamente lo que pagó, en la moneda en que lo pagó
+    $stmt = $pdo->prepare('SELECT usuario_id, pago_saldo, pago_bono FROM sala_jugadores WHERE sala_id = ? ORDER BY id ASC FOR UPDATE');
     $stmt->execute([$sala_id]);
-    $jugadores = $stmt->fetchAll(PDO::FETCH_COLUMN);
+    $jugadores = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     // Si estaba en juego, anotar a quién hay que devolver al lobby de Discord (antes de borrar la lista)
     $para_lobby = [];
@@ -66,8 +65,8 @@ try {
         $para_lobby = $q->fetchAll(PDO::FETCH_COLUMN);
     }
 
-    foreach ($jugadores as $jugador_id) {
-        ajustar_saldo($pdo, (int) $jugador_id, $monto, 'apuesta', 'Reembolso por sala cancelada #' . $sala_id);
+    foreach ($jugadores as $j) {
+        reembolsar_entrada($pdo, (int) $j['usuario_id'], $j, 'Reembolso por sala cancelada #' . $sala_id);
     }
 
     $pdo->prepare('DELETE FROM sala_jugadores WHERE sala_id = ?')->execute([$sala_id]);

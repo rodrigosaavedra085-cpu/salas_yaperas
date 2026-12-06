@@ -7,6 +7,7 @@
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/helpers.php';
+require_once __DIR__ . '/../../includes/veto_mapas.php';
 
 use App\Models\Sala;
 
@@ -33,6 +34,7 @@ try {
         ->execute([$sala_id]);
     $pdo->prepare('UPDATE sala_jugadores SET listo = 0, draft_equipo = NULL, draft_orden = NULL WHERE sala_id = ?')
         ->execute([$sala_id]);
+    veto_reiniciar($pdo, $sala_id);   // CS2: borra el veto de mapas
 
     $pdo->commit();
 } catch (RuntimeException $e) {

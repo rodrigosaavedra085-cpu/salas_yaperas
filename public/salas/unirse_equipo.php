@@ -1,90 +1,120 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
+// public/salas/unirse_equipo.php
+// El jugador paga la apuesta y entra a la sala.
+//  - Solo por POST con token CSRF.
+//  - Solo si la sala está abierta (esperando / llena).
+//  - Los primeros N son titulares (N = jugadores del juego: 10 Dota/CS, 8 L4D2; mitad y mitad, por orden de llegada).
+//    Los siguientes entran como reserva: pagan igual, y se les devuelve si no juegan.
+//  - El cobro queda en el libro de movimientos. Se gasta primero el saldo BONO y luego el saldo normal;
+//    lo pagado con cada moneda se guarda en sala_jugadores para reembolsar igual.
+require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../includes/helpers.php';
 
-// Validar inicio de sesión
-if (!isset($_SESSION['usuario_id'])) {
-    header('Location: /auth/login.php');
-    exit;
+requiere_login();
+
+const MAX_EN_SALA   = 20; // titulares + reservas
+
+$uid     = (int) $_SESSION['usuario_id'];
+$sala_id = (int) ($_POST['sala_id'] ?? 0);
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || $sala_id <= 0) {
+    redirigir('/index.php');
 }
-
-$usuario_id = $_SESSION['usuario_id'];
-$sala_id = isset($_REQUEST['sala_id']) ? intval($_REQUEST['sala_id']) : 0;
-
-if ($sala_id <= 0) {
-    header('Location: /index.php');
-    exit;
-}
+$volver = '/salas/ver.php?id=' . $sala_id;
+exigir_post_csrf($volver);
 
 try {
     $pdo->beginTransaction();
 
-    // 1. Obtener los datos de la sala
-    $stmt_sala = $pdo->prepare("SELECT * FROM salas WHERE id = ? FOR UPDATE");
-    $stmt_sala->execute([$sala_id]);
-    $sala = $stmt_sala->fetch();
+    // Bloquear la sala: dos personas entrando a la vez se atienden una detrás de otra
+    $stmt = $pdo->prepare('SELECT * FROM salas WHERE id = ? FOR UPDATE');
+    $stmt->execute([$sala_id]);
+    $sala = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$sala) {
-        $pdo->rollBack();
-        header('Location: /index.php?msg=Sala no encontrada');
-        exit;
+        throw new RuntimeException('Sala no encontrada.');
+    }
+    if (!in_array($sala['estado'], ['esperando', 'llena'], true)) {
+        throw new RuntimeException('Esta sala ya no admite jugadores.');
     }
 
-    // 2. Verificar si el usuario ya está en la sala
-    $stmt_check = $pdo->prepare("SELECT id FROM sala_jugadores WHERE sala_id = ? AND usuario_id = ?");
-    $stmt_check->execute([$sala_id, $usuario_id]);
-    if ($stmt_check->fetch()) {
-        $pdo->rollBack();
-        header("Location: ver.php?id={$sala_id}&msg=Ya estás registrado en esta sala");
-        exit;
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM sala_jugadores WHERE sala_id = ? AND usuario_id = ?');
+    $stmt->execute([$sala_id, $uid]);
+    if ((int) $stmt->fetchColumn() > 0) {
+        throw new RuntimeException('Ya estás registrado en esta sala.');
     }
 
-    // 3. Validar cantidad de jugadores (máximo 20)
-    $stmt_count = $pdo->prepare("SELECT COUNT(*) FROM sala_jugadores WHERE sala_id = ?");
-    $stmt_count->execute([$sala_id]);
-    if ($stmt_count->fetchColumn() >= 20) {
-        $pdo->rollBack();
-        header("Location: ver.php?id={$sala_id}&msg=La sala se encuentra llena");
-        exit;
+    $stmt = $pdo->prepare("
+        SELECT COUNT(*) AS total,
+               SUM(tipo_slot = 'titular') AS titulares
+        FROM sala_jugadores WHERE sala_id = ?
+    ");
+    $stmt->execute([$sala_id]);
+    $conteo    = $stmt->fetch(PDO::FETCH_ASSOC);
+    $total     = (int) $conteo['total'];
+    $titulares = (int) $conteo['titulares'];
+
+    if ($total >= MAX_EN_SALA) {
+        throw new RuntimeException('La sala está completa (incluida la lista de espera).');
     }
 
-    // 4. Obtener y verificar el saldo actual en la Base de Datos
-    $stmt_user = $pdo->prepare("SELECT saldo FROM usuarios WHERE id = ? FOR UPDATE");
-    $stmt_user->execute([$usuario_id]);
-    $saldo_actual = $stmt_user->fetchColumn();
+    $max_titulares = jugadores_por_sala($sala);
 
-    $costo_entrada = floatval($sala['monto_apuesta']);
-
-    if ($saldo_actual < $costo_entrada) {
-        $pdo->rollBack();
-        header("Location: /billetera/recargar.php?msg=Saldo insuficiente (requieres S/ " . number_format($costo_entrada, 2) . ")");
-        exit;
+    if ($titulares < $max_titulares) {
+        $tipo   = 'titular';
+        // Entra al equipo con menos jugadores; después puede cambiarse o un capitán lo jala.
+        $eq_actual = equipos_de_sala($pdo, $sala_id);
+        $equipo    = (count($eq_actual['dire']) < count($eq_actual['radiant'])) ? 'dire' : 'radiant';
+    } else {
+        $tipo   = 'reserva';
+        $equipo = 'radiant'; // la columna es obligatoria; para reservas no se usa
     }
 
-    // 5. Descontar saldo en la Base de Datos (Corregido)
-    $nuevo_saldo = $saldo_actual - $costo_entrada;
-    $stmt_descuento = $pdo->prepare("UPDATE usuarios SET saldo = ? WHERE id = ?");
-    $stmt_descuento->execute([$nuevo_saldo, $usuario_id]);
+    $costo = round((float) $sala['monto_apuesta'], 2);
 
-    // 6. Actualizar la variable de sesión para refrescar el navbar al instante
-    $_SESSION['saldo'] = $nuevo_saldo;
+    // Cobro (bono primero, luego saldo normal) + registro en movimientos
+    try {
+        $pago = cobrar_entrada($pdo, $uid, $costo, 'Entrada a sala #' . $sala_id . ' (' . $sala['titulo'] . ')');
+    } catch (RuntimeException $e) {
+        if ($e->getMessage() === 'Saldo insuficiente.') {
+            $pdo->rollBack();
+            redirigir_msg('/billetera/recargar.php',
+                'Saldo insuficiente: necesitas S/ ' . number_format($costo, 2) . ' entre saldo y bono para entrar a esta sala.');
+        }
+        throw $e;
+    }
 
-    // 7. Registrar al jugador
-    $stmt_join = $pdo->prepare("INSERT INTO sala_jugadores (sala_id, usuario_id) VALUES (?, ?)");
-    $stmt_join->execute([$sala_id, $usuario_id]);
+    $pdo->prepare('INSERT INTO sala_jugadores (sala_id, usuario_id, equipo, tipo_slot, pago_saldo, pago_bono) VALUES (?, ?, ?, ?, ?, ?)')
+        ->execute([$sala_id, $uid, $equipo, $tipo, $pago['saldo'], $pago['bono']]);
 
     $pdo->commit();
 
-    header("Location: ver.php?id={$sala_id}&msg=Te has unido con éxito. Se descontaron S/ " . number_format($costo_entrada, 2));
-    exit;
+    if ($costo <= 0) {
+        $mensaje = ($tipo === 'titular')
+            ? 'Te uniste como titular a la sala amistosa. ¡Entrada gratis!'
+            : 'La sala tiene ' . $max_titulares . ' titulares: entraste en la lista de espera (sala amistosa, gratis).';
+        redirigir_msg($volver, $mensaje);
+    }
+    $detalle = ($pago['bono'] > 0)
+        ? 'S/ ' . number_format($pago['bono'], 2) . ' de tu saldo bono'
+          . ($pago['saldo'] > 0 ? ' y S/ ' . number_format($pago['saldo'], 2) . ' de tu saldo' : '')
+        : 'S/ ' . number_format($pago['saldo'], 2);
+    $mensaje = ($tipo === 'titular')
+        ? 'Te uniste como titular. Se descontaron ' . $detalle . '.'
+        : 'La sala tiene ' . $max_titulares . ' titulares: entraste en la lista de espera. Se descontaron '
+          . $detalle . ' y se te devolverán si no juegas.';
+    redirigir_msg($volver, $mensaje);
 
-} catch (Exception $e) {
+} catch (RuntimeException $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    header("Location: ver.php?id={$sala_id}&msg=Error al procesar la entrada: " . $e->getMessage());
-    exit;
+    redirigir_msg($volver, $e->getMessage());
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    error_log('unirse_equipo: ' . $e->getMessage()); // el detalle queda en el log, no en pantalla
+    redirigir_msg($volver, 'No se pudo procesar tu entrada. No se te cobró nada.');
 }

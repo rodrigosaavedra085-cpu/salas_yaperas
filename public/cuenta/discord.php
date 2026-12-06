@@ -21,7 +21,7 @@ $client_id     = defined('DISCORD_CLIENT_ID') ? DISCORD_CLIENT_ID : '';
 $client_secret = defined('DISCORD_CLIENT_SECRET') ? DISCORD_CLIENT_SECRET : '';
 $redirect_uri  = defined('DISCORD_REDIRECT_URI')
     ? DISCORD_REDIRECT_URI
-    : 'http://' . $_SERVER['HTTP_HOST'] . '/cuenta/discord.php';
+    : BASE_URL . '/cuenta/discord.php';
 
 $configurado = $client_id !== '' && $client_id !== 'PEGA_AQUI'
     && $client_secret !== '' && $client_secret !== 'PEGA_AQUI';
@@ -47,7 +47,7 @@ function discord_http(string $url, array $opciones): ?array
 
 function volver(): void
 {
-    header('Location: /cuenta/discord.php');
+    header('Location: ' . BASE_URL . '/cuenta/discord.php');
     exit;
 }
 
@@ -145,7 +145,7 @@ if (isset($_GET['code'])) {
 // --- Mostrar la página ---
 $u = usuario_actual($pdo);
 if (!$u) {
-    header('Location: /auth/logout.php');
+    header('Location: ' . BASE_URL . '/auth/logout.php');
     exit;
 }
 $discord_id       = $u['discord_id'] ?? null;
@@ -183,7 +183,7 @@ require_once __DIR__ . '/../../includes/header.php';
                     <div class="fw-bold text-white">Sin vincular</div>
                     <small class="yp-muted">Discord te pedirá permiso solo para ver tu nombre de usuario.</small>
                 </div>
-                <a class="yp-btn" href="/cuenta/discord.php?conectar=1">Vincular con Discord</a>
+                <a class="yp-btn" href="<?= BASE_URL ?>/cuenta/discord.php?conectar=1">Vincular con Discord</a>
             </div>
         <?php else: ?>
             <div class="alert alert-warning mb-0">

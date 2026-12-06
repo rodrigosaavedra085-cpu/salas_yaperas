@@ -20,7 +20,7 @@ if (isset($_SESSION['usuario_id']) && isset($pdo)) {
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-black border-bottom border-secondary mb-4 px-3">
     <div class="container-fluid">
-        <a class="navbar-brand fw-bold text-success" href="/index.php">🦈 SALAS YAPERAS</a>
+        <a class="navbar-brand fw-bold text-success" href="<?= BASE_URL ?>/index.php">🦈 SALAS YAPERAS</a>
         
         <div class="d-flex align-items-center ms-auto">
             <?php if (isset($_SESSION['usuario_id'])): ?>
@@ -29,7 +29,7 @@ if (isset($_SESSION['usuario_id']) && isset($pdo)) {
                     <span class="badge bg-dark border border-success text-success p-2 fs-6">SALDO: S/ <?= number_format($saldo_actual, 2) ?></span>
                 </div>
                 <div class="me-3">
-                    <a href="/billetera/recargar.php" class="btn btn-success btn-sm fw-bold">+ RECARGAR</a>
+                    <a href="<?= BASE_URL ?>/billetera/recargar.php" class="btn btn-success btn-sm fw-bold">+ RECARGAR</a>
                 </div>
 
                 <!-- Menú Desplegable con Función Global Directa -->
@@ -50,31 +50,31 @@ if (isset($_SESSION['usuario_id']) && isset($pdo)) {
 
                     <!-- Lista Desplegable -->
                     <ul id="globalDropdownMenu" class="dropdown-menu dropdown-menu-dark shadow-lg py-2 mt-2" style="display: none; position: absolute; right: 0; background-color: #161b22; border: 1px solid #30363d; min-width: 220px; z-index: 99999;">
-                        <li><a class="dropdown-item py-2" href="/perfil.php">👤 Ver perfil</a></li>
-                        <li><a class="dropdown-item py-2" href="/configuracion.php">⚙️ Configuración de la cuenta</a></li>
+                        <li><a class="dropdown-item py-2" href="<?= BASE_URL ?>/perfil.php">👤 Ver perfil</a></li>
+                        <li><a class="dropdown-item py-2" href="<?= BASE_URL ?>/configuracion.php">⚙️ Configuración de la cuenta</a></li>
                         <li><hr class="dropdown-divider border-secondary"></li>
-                        <li><a class="dropdown-item py-2" href="/auth/steam.php">🎮 Steam</a></li>
-                        <li><a class="dropdown-item py-2" href="/kick.php">🟢 Kick</a></li>
-                        <li><a class="dropdown-item py-2" href="/discord.php">💬 Discord</a></li>
-                        <li><a class="dropdown-item py-2" href="/partidas.php">⚔️ Partidas</a></li>
-                        <li><a class="dropdown-item py-2" href="/predicciones.php">🔮 Predicciones</a></li>
+                        <li><a class="dropdown-item py-2" href="<?= BASE_URL ?>/auth/steam.php">🎮 Steam</a></li>
+                        <li><a class="dropdown-item py-2" href="<?= BASE_URL ?>/kick.php">🟢 Kick</a></li>
+                        <li><a class="dropdown-item py-2" href="<?= BASE_URL ?>/discord.php">💬 Discord</a></li>
+                        <li><a class="dropdown-item py-2" href="<?= BASE_URL ?>/partidas.php">⚔️ Partidas</a></li>
+                        <li><a class="dropdown-item py-2" href="<?= BASE_URL ?>/predicciones.php">🔮 Predicciones</a></li>
                         <li><hr class="dropdown-divider border-secondary"></li>
-                        <li><a class="dropdown-item py-2 text-warning" href="/billetera/historial.php">📜 Movimientos</a></li>
-                        <li><a class="dropdown-item py-2 text-success" href="/billetera/recargar.php">💳 Recargar</a></li>
-                        <li><a class="dropdown-item py-2" href="/mascota.php">🐾 Mi mascota</a></li>
-                        <li><a class="dropdown-item py-2 text-danger" href="/billetera/retirar.php">🏛️ Retirar</a></li>
+                        <li><a class="dropdown-item py-2 text-warning" href="<?= BASE_URL ?>/billetera/historial.php">📜 Movimientos</a></li>
+                        <li><a class="dropdown-item py-2 text-success" href="<?= BASE_URL ?>/billetera/recargar.php">💳 Recargar</a></li>
+                        <li><a class="dropdown-item py-2" href="<?= BASE_URL ?>/mascota.php">🐾 Mi mascota</a></li>
+                        <li><a class="dropdown-item py-2 text-danger" href="<?= BASE_URL ?>/billetera/retirar.php">🏛️ Retirar</a></li>
                         <li><hr class="dropdown-divider border-secondary"></li>
-                        <li><a class="dropdown-item py-2 text-info" href="/amigos.php">👥 Invitar amigos</a></li>
+                        <li><a class="dropdown-item py-2 text-info" href="<?= BASE_URL ?>/amigos.php">👥 Invitar amigos</a></li>
                         <li><hr class="dropdown-divider border-secondary"></li>
-                        <li><a class="dropdown-item py-2 text-danger fw-bold" href="/auth/logout.php">🚪 Cerrar sesión</a></li>
+                        <li><a class="dropdown-item py-2 text-danger fw-bold" href="<?= BASE_URL ?>/auth/logout.php">🚪 Cerrar sesión</a></li>
                     </ul>
                 </div>
             <?php else: ?>
                 <div class="me-2">
-                    <a href="/auth/login.php" class="btn btn-outline-light btn-sm">Iniciar Sesión</a>
+                    <a href="<?= BASE_URL ?>/auth/login.php" class="btn btn-outline-light btn-sm">Iniciar Sesión</a>
                 </div>
                 <div>
-                    <a href="/auth/register.php" class="btn btn-success btn-sm">Registrarse</a>
+                    <a href="<?= BASE_URL ?>/auth/register.php" class="btn btn-success btn-sm">Registrarse</a>
                 </div>
             <?php endif; ?>
         </div>

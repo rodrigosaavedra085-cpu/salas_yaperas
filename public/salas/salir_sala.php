@@ -30,14 +30,22 @@ try {
         throw new RuntimeException('No puedes salir: la partida ya inició o la sala está cerrada.');
     }
 
+    // Lo que pagó (y con qué moneda) se lee ANTES de borrar la fila
+    $stmt = $pdo->prepare('SELECT pago_saldo, pago_bono FROM sala_jugadores WHERE sala_id = ? AND usuario_id = ? FOR UPDATE');
+    $stmt->execute([$sala_id, $uid]);
+    $pago = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$pago) {
+        throw new RuntimeException('No estás en esta sala.');
+    }
+
     $stmt = $pdo->prepare('DELETE FROM sala_jugadores WHERE sala_id = ? AND usuario_id = ?');
     $stmt->execute([$sala_id, $uid]);
     if ($stmt->rowCount() !== 1) {
         throw new RuntimeException('No estás en esta sala.');
     }
 
-    $monto = round((float) $sala['monto_apuesta'], 2);
-    ajustar_saldo($pdo, $uid, $monto, 'apuesta', 'Reembolso por salir de la sala #' . $sala_id);
+    reembolsar_entrada($pdo, $uid, $pago, 'Reembolso por salir de la sala #' . $sala_id);
+    $monto = round((float) $pago['pago_saldo'] + (float) $pago['pago_bono'], 2);
 
     $aviso = '';
     if ((int) $sala['creador_id'] === $uid) {
@@ -57,7 +65,8 @@ try {
     }
 
     $pdo->commit();
-    redirigir_msg('/index.php', 'Has salido de la sala. Se reembolsaron S/ ' . number_format($monto, 2) . '.' . $aviso);
+    redirigir_msg('/index.php', 'Has salido de la sala.'
+        . ($monto > 0 ? ' Se reembolsaron S/ ' . number_format($monto, 2) . '.' : '') . $aviso);
 } catch (RuntimeException $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

@@ -15,7 +15,7 @@ if (file_exists($envPath)) {
     $host = 'db'; // Ajusta a 'localhost' o 'db' según tu contenedor de Docker
     $dbname = 'dota_salas';
     $username = 'root';
-    $password = 'root';
+    $password = '';
 }
 
 try {

@@ -5,6 +5,7 @@
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/helpers.php';
+require_once __DIR__ . '/../../includes/veto_mapas.php';
 
 use App\Models\Sala;
 
@@ -30,7 +31,7 @@ if (!es_gestor_sala($pdo, $sala, $uid)) {
 }
 
 // Titulares necesarios para iniciar (se puede bajar para pruebas con SALA_MINIMO_JUGADORES en config.php)
-$minimo = defined('SALA_MINIMO_JUGADORES') ? (int) SALA_MINIMO_JUGADORES : 10;
+$minimo = defined('SALA_MINIMO_JUGADORES') ? (int) SALA_MINIMO_JUGADORES : jugadores_por_sala($sala);
 
 $prefijo = '';
 if ($accion === 'iniciar') {
@@ -38,6 +39,10 @@ if ($accion === 'iniciar') {
     // inicia después de terminar el draft de capitanes.
     if (in_array($sala['estado'], ['esperando', 'llena'], true) && !in_array(rol_actual($pdo), ['admin', 'mod'], true)) {
         redirigir_msg($volver, 'Primero hay que hacer el draft: pulsa «Iniciar draft».');
+    }
+    // CS2: no se puede empezar hasta que el veto de mapas haya definido el mapa
+    if (($sala['juego'] ?? '') === 'csgo' && veto_instalado($sala) && $sala['estado'] === 'draft' && empty($sala['mapa']) && !empty($sala['veto_limite'])) {
+        redirigir_msg($volver, 'Falta terminar el veto de mapas: los capitanes deben banear hasta que quede uno.');
     }
     $r = $modelo->iniciarPartida($sala_id, $minimo);
     if (!$r['ok']) {

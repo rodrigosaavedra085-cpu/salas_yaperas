@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($accion === 'aprobar') {
-            if ($recarga['codigo_operacion'] === '' || $recarga['voucher_imagen'] === '') {
+            if (empty($recarga['codigo_operacion']) || empty($recarga['voucher_imagen'])) {
                 throw new RuntimeException('Esta recarga no tiene código de operación o voucher.');
             }
             $pdo->prepare("UPDATE recargas SET estado = 'aprobado' WHERE id = ?")->execute([$recarga_id]);
@@ -72,7 +72,7 @@ require_once __DIR__ . '/../../includes/header.php';
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="text-cyan fw-bold mb-0">💳 Validar Yapes</h2>
-        <a href="/admin/index.php" class="yp-btn">← Panel</a>
+        <a href="<?= BASE_URL ?>/admin/index.php" class="yp-btn">← Panel</a>
     </div>
 
     <div class="yp-card">
@@ -93,7 +93,7 @@ require_once __DIR__ . '/../../includes/header.php';
                         <td class="text-success fw-bold">S/ <?= number_format((float) $r['monto'], 2) ?></td>
                         <td><span class="badge bg-secondary"><?= h($r['codigo_operacion']) ?></span></td>
                         <td>
-                            <a href="/admin/voucher.php?f=<?= urlencode($r['voucher_imagen']) ?>" target="_blank" rel="noopener"
+                            <a href="<?= BASE_URL ?>/admin/voucher.php?f=<?= urlencode($r['voucher_imagen']) ?>" target="_blank" rel="noopener"
                                class="btn btn-sm btn-outline-info">🖼️ Ver</a>
                         </td>
                         <td>

@@ -1,13 +1,16 @@
 <?php
 // public/billetera/historial.php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 
 use App\Services\Billetera;
 
 // Validación de sesión activa (ajusta según tu lógica de login)
 if (!isset($_SESSION['usuario_id'])) {
-    header("Location: /auth/login.php");
+    header("Location: " . BASE_URL . "/auth/login.php");
     exit;
 }
 

@@ -30,12 +30,43 @@ $ruta_actual   = $_SERVER['PHP_SELF'];
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
 
+    /* Logo animado (GIF): el fondo ya está fusionado con el color del sidebar */
+    .brand-logo {
+        flex-direction: column;
+        align-items: center;
+        gap: 0;
+    }
+
     .brand-img {
         display: block;
         width: 100%;
-        max-width: 210px;
+        max-width: 230px;
         height: auto;
         margin: 0 auto;
+    }
+
+    .brand-wordmark {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        line-height: 1;
+        margin-top: -6px;
+        user-select: none;
+    }
+
+    .brand-wordmark .wm-la {
+        font-weight: 800;
+        font-size: 0.8rem;
+        letter-spacing: 6px;
+        text-indent: 6px;
+        color: #38bdf8;
+    }
+
+    .brand-wordmark .wm-pecera {
+        font-weight: 900;
+        font-size: 1.9rem;
+        letter-spacing: 2px;
+        color: #ffffff;
     }
 
     .brand-icon {
@@ -119,8 +150,16 @@ $ruta_actual   = $_SERVER['PHP_SELF'];
 <div class="sidebar-wrapper">
     <div>
         <!-- Logo / Marca Principal -->
-        <a href="/index.php" class="brand-logo" aria-label="La Pecera - Inicio">
-            <img src="/assets/images/logo-la-pecera.png?v=1" alt="La Pecera" class="brand-img">
+        <a href="<?= BASE_URL ?>/index.php" class="brand-logo" aria-label="La Pecera - Inicio">
+            <picture>
+                <!-- Si la persona tiene activado "reducir movimiento", se muestra el logo sin animar -->
+                <source media="(prefers-reduced-motion: reduce)" srcset="<?= BASE_URL ?>/assets/images/logo-la-pecera-estatico.png?v=3">
+                <img src="<?= BASE_URL ?>/assets/images/logo-la-pecera.gif?v=3" alt="" class="brand-img" width="460" height="266">
+            </picture>
+            <span class="brand-wordmark" aria-hidden="true">
+                <span class="wm-la">LA</span>
+                <span class="wm-pecera">PECERA</span>
+            </span>
         </a>
 
         <ul class="nav nav-pills flex-column nav-sidebar mt-3">
@@ -128,14 +167,14 @@ $ruta_actual   = $_SERVER['PHP_SELF'];
             <div class="menu-category">JUGAR</div>
 
             <li class="nav-item">
-                <a href="/index.php" class="nav-link <?= ($ruta_actual === '/index.php') ? 'active' : '' ?>">
+                <a href="<?= BASE_URL ?>/index.php" class="nav-link <?= (basename($ruta_actual) === 'index.php') ? 'active' : '' ?>">
                     <span>⚔️</span> Salas Activas
                 </a>
             </li>
 
             <?php if (isset($_SESSION['usuario_id'])): ?>
                 <li class="nav-item">
-                    <a href="/salas/crear.php" class="nav-link <?= ($pagina_actual === 'crear.php') ? 'active' : '' ?>">
+                    <a href="<?= BASE_URL ?>/salas/crear.php" class="nav-link <?= ($pagina_actual === 'crear.php') ? 'active' : '' ?>">
                         <span>➕</span> Crear Sala
                     </a>
                 </li>
@@ -144,14 +183,14 @@ $ruta_actual   = $_SERVER['PHP_SELF'];
             <div class="menu-category">ECONOMÍA</div>
 
             <li class="nav-item">
-                <a href="/billetera/recargar.php" class="nav-link <?= ($pagina_actual === 'recargar.php') ? 'active' : '' ?>">
+                <a href="<?= BASE_URL ?>/billetera/recargar.php" class="nav-link <?= ($pagina_actual === 'recargar.php') ? 'active' : '' ?>">
                     <span>💳</span> Mi Billetera
                 </a>
             </li>
 
             <?php if (isset($_SESSION['usuario_id'])): ?>
                 <li class="nav-item">
-                    <a href="/billetera/historial.php" class="nav-link <?= ($pagina_actual === 'historial.php') ? 'active' : '' ?>">
+                    <a href="<?= BASE_URL ?>/billetera/historial.php" class="nav-link <?= ($pagina_actual === 'historial.php') ? 'active' : '' ?>">
                         <span>📜</span> Movimientos
                     </a>
                 </li>
@@ -159,7 +198,7 @@ $ruta_actual   = $_SERVER['PHP_SELF'];
 
             <!-- Opción Tienda -->
             <li class="nav-item">
-                <a href="/tienda/index.php" class="nav-link d-flex justify-content-between align-items-center">
+                <a href="<?= BASE_URL ?>/tienda/index.php" class="nav-link d-flex justify-content-between align-items-center">
                     <div>
                         <span>🛒</span> Tienda
                     </div>
@@ -167,22 +206,36 @@ $ruta_actual   = $_SERVER['PHP_SELF'];
                 </a>
             </li>
 
+            <div class="menu-category">COMUNIDAD</div>
+
+            <li class="nav-item">
+                <a href="<?= BASE_URL ?>/baneados.php" class="nav-link <?= ($pagina_actual === 'baneados.php') ? 'active' : '' ?>">
+                    <span>🚫</span> Baneados
+                </a>
+            </li>
+
             <?php if ($es_staff_sb): ?>
                 <div class="menu-category">ADMINISTRACIÓN</div>
 
                 <li class="nav-item">
-                    <a href="/admin/index.php" class="nav-link <?= ($ruta_actual === '/admin/index.php') ? 'active' : '' ?>">
+                    <a href="<?= BASE_URL ?>/admin/usuarios.php" class="nav-link <?= in_array($pagina_actual, ['usuarios.php', 'usuario.php'], true) ? 'active' : '' ?>">
+                        <span>👥</span> Usuarios
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="<?= BASE_URL ?>/admin/index.php" class="nav-link <?= (str_ends_with($ruta_actual, '/admin/index.php')) ? 'active' : '' ?>">
                         <span>👑</span> Panel de control
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="/admin/aprobar_recargas.php" class="nav-link <?= ($pagina_actual === 'aprobar_recargas.php') ? 'active' : '' ?>">
+                    <a href="<?= BASE_URL ?>/admin/aprobar_recargas.php" class="nav-link <?= ($pagina_actual === 'aprobar_recargas.php') ? 'active' : '' ?>">
                         <span>✅</span> Validar recargas
                     </a>
                 </li>
                 <?php if ($rol_sidebar === 'admin'): ?>
                     <li class="nav-item">
-                        <a href="/admin/aprobar_retiros.php" class="nav-link <?= ($pagina_actual === 'aprobar_retiros.php') ? 'active' : '' ?>">
+                        <a href="<?= BASE_URL ?>/admin/aprobar_retiros.php" class="nav-link <?= ($pagina_actual === 'aprobar_retiros.php') ? 'active' : '' ?>">
                             <span>🏦</span> Pagar retiros
                         </a>
                     </li>
@@ -193,18 +246,18 @@ $ruta_actual   = $_SERVER['PHP_SELF'];
 
             <?php if (!isset($_SESSION['usuario_id'])): ?>
                 <li class="nav-item">
-                    <a href="/auth/login.php" class="nav-link">
+                    <a href="<?= BASE_URL ?>/auth/login.php" class="nav-link">
                         <span>🔑</span> Iniciar Sesión
                     </a>
                 </li>
                 <li class="nav-item">
-                    <a href="/auth/register.php" class="nav-link">
+                    <a href="<?= BASE_URL ?>/auth/register.php" class="nav-link">
                         <span>📝</span> Registrarse
                     </a>
                 </li>
             <?php else: ?>
                 <li class="nav-item">
-                    <a href="/auth/logout.php" class="nav-link text-danger">
+                    <a href="<?= BASE_URL ?>/auth/logout.php" class="nav-link text-danger">
                         <span>🚪</span> Cerrar Sesión
                     </a>
                 </li>

@@ -37,17 +37,23 @@ try {
     }
 
     // El jugador DEBE estar realmente en la sala; si no, no hay nada que reembolsar
+    $stmt = $pdo->prepare('SELECT pago_saldo, pago_bono FROM sala_jugadores WHERE sala_id = ? AND usuario_id = ? FOR UPDATE');
+    $stmt->execute([$sala_id, $objetivo]);
+    $pago = $stmt->fetch(PDO::FETCH_ASSOC);
+    if (!$pago) {
+        throw new RuntimeException('Ese jugador no está en la sala.');
+    }
+
     $stmt = $pdo->prepare('DELETE FROM sala_jugadores WHERE sala_id = ? AND usuario_id = ?');
     $stmt->execute([$sala_id, $objetivo]);
     if ($stmt->rowCount() !== 1) {
         throw new RuntimeException('Ese jugador no está en la sala.');
     }
 
-    ajustar_saldo($pdo, $objetivo, round((float) $sala['monto_apuesta'], 2), 'apuesta',
-        'Reembolso por expulsión, sala #' . $sala_id);
+    reembolsar_entrada($pdo, $objetivo, $pago, 'Reembolso por expulsión, sala #' . $sala_id);
 
     $pdo->commit();
-    redirigir_msg($volver, 'Jugador expulsado y apuesta reembolsada.');
+    redirigir_msg($volver, ((float) $pago['pago_saldo'] + (float) $pago['pago_bono'] > 0) ? 'Jugador expulsado y apuesta reembolsada.' : 'Jugador expulsado de la sala.');
 } catch (RuntimeException $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

@@ -13,7 +13,7 @@ $MONTO_MINIMO = 10.00; // S/ mínimo por retiro
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_valido()) {
         set_flash('error', 'Sesión expirada. Inténtalo de nuevo.');
-        header('Location: /billetera/retirar.php');
+        header('Location: ' . BASE_URL . '/billetera/retirar.php');
         exit;
     }
 
@@ -28,47 +28,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo->beginTransaction();
 
-            // Bloquear la fila del usuario para que no se pueda retirar dos veces a la vez
-            $stmt = $pdo->prepare('SELECT saldo FROM usuarios WHERE id = ? FOR UPDATE');
-            $stmt->execute([$uid]);
-            $saldo = (float) $stmt->fetchColumn();
+            // ajustar_saldo bloquea la fila del usuario, descuenta SOLO el saldo normal (el bono no es
+            // retirable) y deja el movimiento en el libro. Si no alcanza lanza "Saldo insuficiente."
+            ajustar_saldo($pdo, $uid, -$monto, 'retiro', 'Solicitud de retiro a Yape ' . $yape, 'saldo');
+            $pdo->prepare('INSERT INTO retiros (usuario_id, monto, numero_yape) VALUES (?, ?, ?)')
+                ->execute([$uid, $monto, $yape]);
 
-            if ($monto > $saldo) {
+            $pdo->commit();
+            set_flash('ok', 'Solicitud de retiro enviada. Será revisada por un administrador.');
+        } catch (RuntimeException $e) {
+            if ($pdo->inTransaction()) {
                 $pdo->rollBack();
-                set_flash('error', 'No tienes saldo suficiente para ese retiro.');
-            } else {
-                $nuevo = round($saldo - $monto, 2);
-
-                $ok1 = $pdo->prepare('UPDATE usuarios SET saldo = ? WHERE id = ?')->execute([$nuevo, $uid]);
-                $ok2 = $pdo->prepare('INSERT INTO retiros (usuario_id, monto, numero_yape) VALUES (?, ?, ?)')
-                    ->execute([$uid, $monto, $yape]);
-                $ok3 = $pdo->prepare(
-                    "INSERT INTO movimientos (usuario_id, tipo, monto, saldo_anterior, saldo_resultante, descripcion)
-                     VALUES (?, 'retiro', ?, ?, ?, ?)"
-                )->execute([$uid, $monto, $saldo, $nuevo, 'Solicitud de retiro a Yape ' . $yape]);
-
-                if (!$ok1 || !$ok2 || !$ok3) {
-                    throw new RuntimeException('Falló alguna operación del retiro.');
-                }
-
-                $pdo->commit();
-                set_flash('ok', 'Solicitud de retiro enviada. Será revisada por un administrador.');
             }
+            set_flash('error', $e->getMessage() === 'Saldo insuficiente.'
+                ? 'No tienes saldo suficiente para ese retiro (el saldo bono no se puede retirar).'
+                : 'No se pudo registrar el retiro.');
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
+            error_log('retirar: ' . $e->getMessage());
             set_flash('error', 'No se pudo registrar el retiro. Inténtalo de nuevo.');
         }
     }
 
-    header('Location: /billetera/retirar.php');
+    header('Location: ' . BASE_URL . '/billetera/retirar.php');
     exit;
 }
 
 $u = usuario_actual($pdo);
 if (!$u) {
-    header('Location: /auth/logout.php');
+    header('Location: ' . BASE_URL . '/auth/logout.php');
     exit;
 }
 
@@ -88,6 +78,12 @@ require_once __DIR__ . '/../../includes/header.php';
             Saldo disponible: <strong class="text-gold">S/ <?= number_format((float) $u['saldo'], 2) ?></strong>
             · Mínimo por retiro: S/ <?= number_format($MONTO_MINIMO, 2) ?>
         </p>
+        <?php if ((float) $u['saldo_bono'] > 0): ?>
+            <p class="small mb-4" style="color:#c4b5fd;">
+                🎁 Tienes S/ <?= number_format((float) $u['saldo_bono'], 2) ?> de saldo bono. No se puede retirar:
+                úsalo para entrar a salas y, si ganas, el premio llega como saldo normal y ya podrás retirarlo.
+            </p>
+        <?php endif; ?>
 
         <form method="POST">
             <?= csrf_campo() ?>

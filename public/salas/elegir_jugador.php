@@ -5,6 +5,7 @@
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/helpers.php';
+require_once __DIR__ . '/../../includes/veto_mapas.php';
 
 requiere_login();
 
@@ -59,6 +60,8 @@ try {
     $pool->execute([$sala_id]);
     $restantes = $pool->fetchAll(PDO::FETCH_COLUMN);
 
+    $por_equipo = jugadores_por_sala($sala) / 2;   // 5 en Dota/CS, 4 en L4D2
+
     $cuenta = $pdo->prepare("SELECT COUNT(*) FROM sala_jugadores WHERE sala_id = ? AND tipo_slot = 'titular' AND draft_equipo = ?");
     $contar = function (string $equipo) use ($cuenta, $sala_id): int {
         $cuenta->execute([$sala_id, $equipo]);
@@ -67,7 +70,7 @@ try {
 
     // Último jugador: no hay nada que elegir, va al equipo que tenga lugar
     if (count($restantes) === 1) {
-        $equipo_ultimo = ($contar('radiant') < 5) ? 'radiant' : 'dire';
+        $equipo_ultimo = ($contar('radiant') < $por_equipo) ? 'radiant' : 'dire';
         $orden++;
         $pdo->prepare('UPDATE sala_jugadores SET draft_equipo = ?, draft_orden = ? WHERE id = ?')
             ->execute([$equipo_ultimo, $orden, $restantes[0]]);
@@ -78,15 +81,23 @@ try {
         $siguiente = null;                                   // draft terminado
     } else {
         $siguiente = ($turno === 'radiant') ? 'dire' : 'radiant';
-        if ($contar($siguiente) >= 5) {
+        if ($contar($siguiente) >= $por_equipo) {
             $siguiente = $turno;                             // el otro equipo ya está completo
         }
     }
 
     $pdo->prepare('UPDATE salas SET draft_turno = ? WHERE id = ?')->execute([$siguiente, $sala_id]);
 
+    // CS2: al terminar el draft de jugadores empieza el veto de mapas
+    $veto_empieza = ($siguiente === null && $sala['juego'] === 'csgo' && veto_instalado($sala));
+    if ($veto_empieza) {
+        veto_iniciar($pdo, $sala_id);
+    }
+
     $pdo->commit();
-    redirigir_msg($volver, $siguiente === null ? '¡Draft terminado! Los equipos están listos.' : 'Jugador elegido.');
+    redirigir_msg($volver, $siguiente === null
+        ? ($veto_empieza ? '¡Draft terminado! Ahora los capitanes banean mapas.' : '¡Draft terminado! Los equipos están listos.')
+        : 'Jugador elegido.');
 } catch (RuntimeException $e) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();

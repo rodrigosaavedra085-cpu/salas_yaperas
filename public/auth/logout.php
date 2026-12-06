@@ -1,7 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/../../config/config.php';
 
 // Vaciar la sesión y borrar su cookie
 $_SESSION = [];
@@ -12,5 +10,5 @@ if (ini_get('session.use_cookies')) {
 session_destroy();
 
 // La raíz web es la carpeta public/, así que el inicio es /index.php
-header('Location: /index.php');
+header('Location: ' . BASE_URL . '/index.php');
 exit;

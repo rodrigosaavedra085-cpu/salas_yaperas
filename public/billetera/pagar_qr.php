@@ -7,7 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 if (!isset($_SESSION['usuario_id'])) {
-    header('Location: /auth/login.php');
+    header('Location: ' . BASE_URL . '/auth/login.php');
     exit;
 }
 
@@ -171,7 +171,7 @@ require_once '../../includes/header.php';
                 <div class="method-card-active p-3 mb-4 text-center">
                     <div class="info-box-yape p-3">
                         <div class="my-2">
-                            <img src="/assets/images/qr_yape.jpg" alt="QR Yape" class="img-qr-yape">
+                            <img src="<?= BASE_URL ?>/assets/images/qr_yape.jpg" alt="QR Yape" class="img-qr-yape">
                         </div>
                         <small class="text-light d-block mt-2 opacity-75">Número de Recepción:</small>
                         <strong class="fs-4 text-warning">963988858</strong>
@@ -180,6 +180,7 @@ require_once '../../includes/header.php';
                 </div>
 
                 <form action="procesar_pago.php" method="POST" enctype="multipart/form-data">
+                    <?= csrf_campo() ?>
                     <input type="hidden" name="recarga_id" value="<?= $recarga['id'] ?>">
                     
                     <div class="mb-3">

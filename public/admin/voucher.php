@@ -11,7 +11,7 @@ requiere_admin($pdo);
 $archivo = basename((string) ($_GET['f'] ?? ''));
 
 // Solo nombres con el formato que genera procesar_pago.php
-if (!preg_match('/^voucher_\d+_\d+\.(jpg|jpeg|png|webp)$/', $archivo, $m)) {
+if (!preg_match('/^voucher_\d+_(?:\d+|[a-f0-9]{16})\.(jpg|jpeg|png|webp)$/', $archivo, $m)) {
     http_response_code(404);
     exit('Archivo no válido.');
 }

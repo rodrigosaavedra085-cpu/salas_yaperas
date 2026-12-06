@@ -1,0 +1,6 @@
+# Credenciales y configuración de cada máquina: NO se suben
+config/secrets.php
+.env
+# Fotos de comprobantes de pago de los usuarios
+uploads/*
+!uploads/.gitkeep

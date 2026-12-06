@@ -1,13 +1,14 @@
 <?php
 require_once '../../config/config.php';
 require_once '../../config/database.php';
+require_once '../../includes/helpers.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
 if (!isset($_SESSION['usuario_id'])) {
-    header('Location: /auth/login.php');
+    header('Location: ' . BASE_URL . '/auth/login.php');
     exit;
 }
 
@@ -18,9 +19,11 @@ $mensaje = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $monto = floatval($_POST['monto'] ?? 0);
 
-    if ($monto > 0) {
+    if (!csrf_valido()) {
+        $mensaje = 'Sesión expirada. Inténtalo de nuevo.';
+    } elseif ($monto > 0 && $monto <= 5000) {
         try {
-            $stmt = $pdo->prepare("INSERT INTO recargas (usuario_id, monto, codigo_operacion, voucher_imagen, estado, created_at) VALUES (?, ?, '', '', 'pendiente', NOW())");
+            $stmt = $pdo->prepare("INSERT INTO recargas (usuario_id, monto, codigo_operacion, voucher_imagen, estado, created_at) VALUES (?, ?, NULL, NULL, 'pendiente', NOW())");
             $stmt->execute([$usuario_id, $monto]);
             $recarga_id = $pdo->lastInsertId();
 
@@ -30,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $mensaje = "Error al generar la orden: " . $e->getMessage();
         }
     } else {
-        $mensaje = "Por favor ingresa un monto válido mayor a 0.";
+        $mensaje = "Por favor ingresa un monto válido (mayor a 0 y hasta S/ 5000).";
     }
 }
 
@@ -146,6 +149,7 @@ require_once '../../includes/header.php';
                 <?php endif; ?>
 
                 <form method="POST">
+                    <?= csrf_campo() ?>
                     <div class="mb-4">
                         <label class="form-label label-high-contrast mb-2">SELECCIONA O ESCRIBE EL MONTO (S/)</label>
                         <input type="number" step="0.01" min="1" id="monto_input" name="monto" class="form-control form-control-casino fs-4 fw-bold text-center" placeholder="0.00" required>

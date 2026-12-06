@@ -20,7 +20,7 @@ $offset  = ($pagina - 1) * $por_pagina;
 
 // LIMIT/OFFSET van como enteros ya validados
 $stmt = $pdo->prepare("
-    SELECT tipo, monto, saldo_anterior, saldo_resultante, descripcion, fecha
+    SELECT tipo, moneda, monto, saldo_anterior, saldo_resultante, descripcion, fecha
     FROM movimientos
     WHERE usuario_id = ?
     ORDER BY id DESC
@@ -34,6 +34,8 @@ $etiquetas = [
     'apuesta' => ['Apuesta', 'warning'],
     'premio'  => ['Premio',  'info'],
     'retiro'  => ['Retiro',  'danger'],
+    'reembolso' => ['Reembolso', 'secondary'],
+    'ajuste'  => ['Ajuste',  'primary'],
 ];
 
 require_once __DIR__ . '/../../includes/header.php';
@@ -47,6 +49,10 @@ require_once __DIR__ . '/../../includes/header.php';
         <div class="yp-stat" style="min-width:200px;">
             <small>Saldo actual</small>
             <strong>S/ <?= number_format($saldo_usuario, 2) ?></strong>
+        </div>
+        <div class="yp-stat" style="min-width:200px;">
+            <small>Saldo bono (no retirable)</small>
+            <strong style="color:#c4b5fd;">S/ <?= number_format($saldo_bono_usuario, 2) ?></strong>
         </div>
     </div>
 
@@ -68,7 +74,10 @@ require_once __DIR__ . '/../../includes/header.php';
                 ?>
                     <tr>
                         <td class="small"><?= h(date('d/m/Y H:i', strtotime($m['fecha']))) ?></td>
-                        <td><span class="badge bg-<?= $color ?>"><?= h($texto) ?></span></td>
+                        <td>
+                            <span class="badge bg-<?= $color ?>"><?= h($texto) ?></span>
+                            <?php if (($m['moneda'] ?? 'saldo') === 'bono'): ?><span class="badge" style="background:#7c3aed;">🎁 BONO</span><?php endif; ?>
+                        </td>
                         <td class="text-end fw-bold <?= $delta >= 0 ? 'text-success' : 'text-danger' ?>">
                             <?= $delta >= 0 ? '+' : '−' ?> S/ <?= number_format(abs($delta), 2) ?>
                         </td>

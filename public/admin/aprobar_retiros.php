@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($accion === 'rechazar') {
             $pdo->prepare("UPDATE retiros SET estado = 'rechazado', admin_id = ? WHERE id = ?")
                 ->execute([(int) $admin['id'], $retiro_id]);
-            ajustar_saldo($pdo, (int) $retiro['usuario_id'], (float) $retiro['monto'], 'retiro',
+            ajustar_saldo($pdo, (int) $retiro['usuario_id'], (float) $retiro['monto'], 'reembolso',
                 'Reembolso de retiro rechazado #' . $retiro_id);
             $mensaje = 'Retiro rechazado y dinero devuelto al usuario.';
         } else {
@@ -73,7 +73,7 @@ require_once __DIR__ . '/../../includes/header.php';
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="text-cyan fw-bold mb-0">🏦 Retiros pendientes</h2>
-        <a href="/admin/index.php" class="yp-btn">← Panel</a>
+        <a href="<?= BASE_URL ?>/admin/index.php" class="yp-btn">← Panel</a>
     </div>
 
     <div class="yp-card">

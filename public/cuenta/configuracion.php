@@ -8,7 +8,7 @@ requiere_login();
 
 $u = usuario_actual($pdo);
 if (!$u) {
-    header('Location: /auth/logout.php');
+    header('Location: ' . BASE_URL . '/auth/logout.php');
     exit;
 }
 $uid = (int) $u['id'];
@@ -18,7 +18,7 @@ $roles_validos = ['Carry', 'Mid', 'Off', 'Pos 4', 'Pos 5'];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_valido()) {
         set_flash('error', 'Sesión expirada. Inténtalo de nuevo.');
-        header('Location: /cuenta/configuracion.php');
+        header('Location: ' . BASE_URL . '/cuenta/configuracion.php');
         exit;
     }
 
@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    header('Location: /cuenta/configuracion.php');
+    header('Location: ' . BASE_URL . '/cuenta/configuracion.php');
     exit;
 }
 

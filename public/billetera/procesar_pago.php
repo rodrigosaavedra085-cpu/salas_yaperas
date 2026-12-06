@@ -1,6 +1,7 @@
 <?php
 require_once '../../config/config.php';
 require_once '../../config/database.php';
+require_once '../../includes/helpers.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -11,9 +12,14 @@ if (!isset($_SESSION['usuario_id']) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$usuario_id = $_SESSION['usuario_id'];
+if (!csrf_valido()) {
+    header('Location: recargar.php?msg=' . urlencode('Sesión expirada. Inténtalo de nuevo.') . '&type=danger');
+    exit;
+}
+
+$usuario_id = (int) $_SESSION['usuario_id'];
 $recarga_id = isset($_POST['recarga_id']) ? intval($_POST['recarga_id']) : 0;
-$codigo_operacion = isset($_POST['codigo_operacion']) ? trim($_POST['codigo_operacion']) : '';
+$codigo_operacion = isset($_POST['codigo_operacion']) ? mb_substr(trim($_POST['codigo_operacion']), 0, 100) : '';
 
 if ($recarga_id <= 0 || empty($codigo_operacion) || !isset($_FILES['voucher'])) {
     $msg = urlencode("Por favor, completa todos los campos obligatorios.");
@@ -57,8 +63,16 @@ if (!in_array($extension, $permitidos)) {
     exit;
 }
 
-// Generar nombre único para la imagen[cite: 9]
-$nombre_imagen = 'voucher_' . $usuario_id . '_' . time() . '.' . $extension;
+// Máximo 5 MB y debe ser una imagen de verdad (no solo tener extensión de imagen)
+$info_img = ($archivo['size'] <= 5 * 1024 * 1024) ? @getimagesize($archivo['tmp_name']) : false;
+if ($info_img === false || !in_array($info_img[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true)) {
+    $msg = urlencode("El archivo debe ser una imagen JPG, PNG o WEBP de hasta 5 MB.");
+    header("Location: pagar_qr.php?id=$recarga_id&msg=$msg&type=danger");
+    exit;
+}
+
+// Nombre único e impredecible
+$nombre_imagen = 'voucher_' . $usuario_id . '_' . bin2hex(random_bytes(8)) . '.' . $extension;
 
 // RUTA ACTUALIZADA: Apunta a la carpeta uploads en la raíz del proyecto (fuera de public)
 $directorio_destino = __DIR__ . '/../../uploads/vouchers/';
@@ -80,7 +94,10 @@ if (move_uploaded_file($archivo['tmp_name'], $ruta_completa)) {
         header("Location: recargar.php?msg=$msg&type=success");
         exit;
     } catch (PDOException $e) {
-        $msg = urlencode("Error en la base de datos al guardar la solicitud.");
+        @unlink($ruta_completa);
+        $msg = urlencode(((int) ($e->errorInfo[1] ?? 0) === 1062)
+            ? "Este código de operación ya ha sido registrado anteriormente. Usa uno válido."
+            : "Error en la base de datos al guardar la solicitud.");
         header("Location: pagar_qr.php?id=$recarga_id&msg=$msg&type=danger");
         exit;
     }

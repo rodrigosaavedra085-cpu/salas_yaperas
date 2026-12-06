@@ -346,3 +346,18 @@ body {
     .top-logo-text { display: none; }
     .main-content-area { padding: 16px; }
 }
+
+
+/* ===== Banner de bienvenida (index): logo animado ===== */
+.hero-logo {
+    flex: 0 0 auto;
+    width: clamp(120px, 24vw, 180px);
+}
+
+.hero-logo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    /* El GIF tiene fondo negro: "screen" lo hace invisible sobre cualquier fondo oscuro */
+    mix-blend-mode: screen;
+}

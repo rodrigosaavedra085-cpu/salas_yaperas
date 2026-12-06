@@ -41,30 +41,43 @@ try {
 
     $titulares = count($eq['radiant']) + count($eq['dire']);
     $monto     = round((float) $sala['monto_apuesta'], 2);
-    $pozo      = round($monto * $titulares, 2);
-    // Comisión fija: S/ 1 por cada titular (no es un porcentaje)
-    $comision  = round(comision_por_jugador() * $titulares, 2);
-    $neto      = round($pozo - $comision, 2);
-    if ($neto <= 0) {
-        throw new RuntimeException('La apuesta no cubre la comisión de la plataforma.');
-    }
-    // Premio por ganador, redondeado hacia abajo al centavo (el resto queda en la plataforma)
-    $premio    = floor(($neto / count($ganadores)) * 100) / 100;
+    $es_gratis = sala_es_gratis($sala);
+    $premio    = 0.0;
+    $comision_real = 0.0;
 
-    // Lo que realmente se queda la plataforma: comisión + los centavos sobrantes del redondeo
-    $comision_real = round($pozo - $premio * count($ganadores), 2);
-    $pdo->prepare('INSERT INTO comisiones (sala_id, titulares, monto) VALUES (?, ?, ?)')
-        ->execute([$sala_id, $titulares, $comision_real]);
+    if (!$es_gratis) {
+        // Reparto según el tipo de sala: con comisión, sin comisión o con bono (ver calcular_reparto)
+        $rep = calcular_reparto($sala, $titulares, count($ganadores));
+        if ($rep['neto'] <= 0) {
+            throw new RuntimeException('La apuesta no cubre la comisión de la plataforma.');
+        }
+        $premio = $rep['premio'];
 
-    foreach ($ganadores as $g) {
-        ajustar_saldo($pdo, (int) $g['usuario_id'], $premio, 'premio',
-            'Premio sala #' . $sala_id . ' (' . ucfirst($ganador) . ')');
-    }
+        // Parte del pozo que se pagó con saldo BONO (dinero que la casa regaló, no efectivo recibido)
+        $pozo_bono = 0.0;
+        foreach (array_merge($eq['radiant'], $eq['dire']) as $t) {
+            $pozo_bono += (float) $t['pago_bono'];
+        }
+        $pozo_bono = round($pozo_bono, 2);
 
-    // Las reservas pagaron la entrada pero no jugaron: se les devuelve completa
-    foreach ($eq['reservas'] as $r) {
-        ajustar_saldo($pdo, (int) $r['usuario_id'], $monto, 'apuesta',
-            'Reembolso por reserva, sala #' . $sala_id);
+        // Resultado real de la plataforma: comisión + centavos sobrantes − bono (puede ser negativo en salas con bono)
+        $comision_real = round($rep['pozo'] - $premio * count($ganadores), 2);
+        $pdo->prepare('INSERT INTO comisiones (sala_id, titulares, monto, pozo_bono) VALUES (?, ?, ?, ?)')
+            ->execute([$sala_id, $titulares, $comision_real, $pozo_bono]);
+
+        // El premio SIEMPRE se paga en saldo normal: si el ganador entró con bono, ese bono se "convierte"
+        // en dinero retirable al ganar.
+        foreach ($ganadores as $g) {
+            $conv = ((float) $g['pago_bono'] > 0) ? ' · incluye bono convertido en saldo' : '';
+            ajustar_saldo($pdo, (int) $g['usuario_id'], $premio, 'premio',
+                'Premio sala #' . $sala_id . ' (' . ucfirst($ganador) . ')' . $conv);
+        }
+
+        // Reservas (y cualquiera sin equipo) pagaron la entrada pero no jugaron: se devuelve cada moneda a su lugar
+        foreach (array_merge($eq['reservas'], $eq['pool']) as $r) {
+            reembolsar_entrada($pdo, (int) $r['usuario_id'], $r,
+                'Reembolso por reserva, sala #' . $sala_id);
+        }
     }
 
     $pdo->prepare("UPDATE salas SET estado = 'finalizada', ganador = ? WHERE id = ?")
@@ -85,6 +98,11 @@ try {
 
 // Fuera de la transacción: si Discord falla, el dinero ya quedó bien pagado
 (new Sala($pdo))->regresarALobby($sala_id);
+
+if ($es_gratis) {
+    redirigir_msg('/admin/index.php',
+        'Sala amistosa #' . $sala_id . ' finalizada. Ganó ' . ucfirst($ganador) . ' (sin premios).');
+}
 
 redirigir_msg('/admin/index.php',
     'Sala #' . $sala_id . ' finalizada. Premio de S/ ' . number_format($premio, 2) . ' a cada jugador de ' . ucfirst($ganador) . '. Comisión de la plataforma: S/ ' . number_format($comision_real, 2) . '.');

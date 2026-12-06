@@ -5,6 +5,7 @@
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/helpers.php';
+require_once __DIR__ . '/../../includes/veto_mapas.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -16,6 +17,7 @@ if ($sala_id <= 0) {
 }
 
 try {
+    veto_procesar_timeout($pdo, $sala_id);   // CS2: si se acabó el tiempo de un ban, se banea al azar
     echo json_encode(['firma' => sala_firma($pdo, $sala_id)]);
 } catch (Throwable $e) {
     echo json_encode(['firma' => '']);

@@ -19,7 +19,7 @@ if ($es_admin) {
     try {
         $com_total = (float) $pdo->query('SELECT COALESCE(SUM(monto),0) FROM comisiones')->fetchColumn();
         $com_hoy   = (float) $pdo->query('SELECT COALESCE(SUM(monto),0) FROM comisiones WHERE DATE(created_at) = CURDATE()')->fetchColumn();
-        $ultimas_com = $pdo->query('SELECT c.sala_id, c.titulares, c.monto, c.created_at, s.titulo
+        $ultimas_com = $pdo->query('SELECT c.sala_id, c.titulares, c.monto, c.pozo_bono, c.created_at, s.titulo
                                     FROM comisiones c LEFT JOIN salas s ON s.id = c.sala_id
                                     ORDER BY c.id DESC LIMIT 10')->fetchAll(PDO::FETCH_ASSOC);
     } catch (Throwable $e) {
@@ -48,11 +48,12 @@ require_once __DIR__ . '/../../includes/header.php';
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <h2 class="text-cyan fw-bold mb-0">👑 Panel <?= $es_admin ? 'del administrador' : 'de moderación' ?></h2>
         <div class="d-flex flex-wrap gap-2">
-            <a href="/admin/aprobar_recargas.php" class="yp-btn">
+            <a href="<?= BASE_URL ?>/admin/usuarios.php" class="yp-btn">👥 Usuarios</a>
+            <a href="<?= BASE_URL ?>/admin/aprobar_recargas.php" class="yp-btn">
                 💳 Recargas <?php if ($recargas_pend): ?><span class="badge bg-danger"><?= $recargas_pend ?></span><?php endif; ?>
             </a>
             <?php if ($es_admin): ?>
-                <a href="/admin/aprobar_retiros.php" class="yp-btn">
+                <a href="<?= BASE_URL ?>/admin/aprobar_retiros.php" class="yp-btn">
                     🏦 Retiros <?php if ($retiros_pend): ?><span class="badge bg-danger"><?= $retiros_pend ?></span><?php endif; ?>
                 </a>
             <?php endif; ?>
@@ -80,8 +81,9 @@ require_once __DIR__ . '/../../includes/header.php';
     <?php endif; ?>
 
     <p class="yp-muted small mb-3">
-        Comisión de la plataforma: S/ <?= number_format(comision_por_jugador(), 2) ?> por jugador titular.
-        Premio por ganador = (apuesta − comisión) × 2.
+        Comisión de la plataforma: S/ <?= number_format(comision_por_jugador(), 2) ?> por jugador titular (salas "Con comisión" y "Con bono").
+        Las salas "Sin comisión" reparten todo el pozo y las "Amistoso" no mueven dinero.
+        En salas con bono el resultado de la plataforma = comisión − bono (puede ser negativo).
     </p>
 
     <div class="yp-card">
@@ -99,15 +101,15 @@ require_once __DIR__ . '/../../includes/header.php';
                 <?php else: foreach ($salas as $s): ?>
                     <tr>
                         <td>#<?= (int) $s['id'] ?></td>
-                        <td class="fw-bold"><?= h($s['titulo']) ?></td>
+                        <td class="fw-bold"><?= h($s['titulo']) ?> <small class="yp-muted"><?= tipos_sala()[tipo_sala($s)]['icono'] ?></small></td>
                         <td><?= h($s['creador']) ?></td>
-                        <td class="text-success">S/ <?= number_format((float) $s['monto_apuesta'], 2) ?></td>
-                        <td class="text-warning">S/ <?= number_format(premio_estimado_5v5((float) $s['monto_apuesta']), 2) ?></td>
+                        <td class="text-success"><?= sala_es_gratis($s) ? 'Gratis' : 'S/ ' . number_format((float) $s['monto_apuesta'], 2) ?></td>
+                        <td class="text-warning"><?= sala_es_gratis($s) ? '—' : 'S/ ' . number_format(premio_estimado_sala($s), 2) ?></td>
                         <td><span class="badge bg-secondary"><?= (int) $s['titulares'] ?> / 10</span></td>
                         <td><?= h(ucfirst($s['estado'])) ?></td>
                         <td>
                             <?php if ($s['estado'] === 'en_juego'): ?>
-                                <form action="/admin/finalizar_sala.php" method="POST" class="d-flex gap-2">
+                                <form action="<?= BASE_URL ?>/admin/finalizar_sala.php" method="POST" class="d-flex gap-2">
                                     <?= csrf_campo() ?>
                                     <input type="hidden" name="sala_id" value="<?= (int) $s['id'] ?>">
                                     <button type="submit" name="ganador" value="radiant" class="btn btn-sm btn-outline-success"
@@ -121,16 +123,16 @@ require_once __DIR__ . '/../../includes/header.php';
                         </td>
                         <td>
                             <div class="d-flex flex-wrap gap-1">
-                                <a href="/salas/ver.php?id=<?= (int) $s['id'] ?>" class="btn btn-sm btn-outline-info">Ver</a>
+                                <a href="<?= BASE_URL ?>/salas/ver.php?id=<?= (int) $s['id'] ?>" class="btn btn-sm btn-outline-info">Ver</a>
                                 <?php if (in_array($s['estado'], ['draft', 'en_juego'], true)): ?>
-                                    <form action="/admin/reiniciar_sala.php" method="POST" class="m-0">
+                                    <form action="<?= BASE_URL ?>/admin/reiniciar_sala.php" method="POST" class="m-0">
                                         <?= csrf_campo() ?>
                                         <input type="hidden" name="sala_id" value="<?= (int) $s['id'] ?>">
                                         <button type="submit" class="btn btn-sm btn-outline-warning"
                                                 onclick="return confirm('¿Reiniciar la sala? Vuelve a «esperando» con los mismos jugadores, sin mover dinero.')">🔄 Reiniciar</button>
                                     </form>
                                 <?php endif; ?>
-                                <form action="/salas/eliminar_sala.php" method="POST" class="m-0">
+                                <form action="<?= BASE_URL ?>/salas/eliminar_sala.php" method="POST" class="m-0">
                                     <?= csrf_campo() ?>
                                     <input type="hidden" name="sala_id" value="<?= (int) $s['id'] ?>">
                                     <input type="hidden" name="desde" value="admin">
@@ -151,15 +153,16 @@ require_once __DIR__ . '/../../includes/header.php';
             <h3 class="mb-3">💰 Últimas comisiones</h3>
             <div class="table-responsive">
                 <table class="table table-dark table-borderless align-middle mb-0">
-                    <thead><tr class="yp-muted small"><th>Fecha</th><th>Sala</th><th>Titulares</th><th class="text-end">Comisión</th></tr></thead>
+                    <thead><tr class="yp-muted small"><th>Fecha</th><th>Sala</th><th>Titulares</th><th class="text-end">Bono usado en el pozo</th><th class="text-end">Comisión</th></tr></thead>
                     <tbody>
                     <?php if (!$ultimas_com): ?>
-                        <tr><td colspan="4" class="text-center py-3 yp-muted">Aún no hay salas finalizadas.</td></tr>
+                        <tr><td colspan="5" class="text-center py-3 yp-muted">Aún no hay salas finalizadas.</td></tr>
                     <?php else: foreach ($ultimas_com as $c): ?>
                         <tr>
                             <td class="small"><?= h(date('d/m/Y H:i', strtotime($c['created_at']))) ?></td>
                             <td>#<?= (int) $c['sala_id'] ?> <?= h($c['titulo'] ?? '') ?></td>
                             <td><?= (int) $c['titulares'] ?></td>
+                            <td class="text-end" style="color:#c4b5fd;">S/ <?= number_format((float) $c['pozo_bono'], 2) ?></td>
                             <td class="text-end text-success fw-bold">S/ <?= number_format((float) $c['monto'], 2) ?></td>
                         </tr>
                     <?php endforeach; endif; ?>

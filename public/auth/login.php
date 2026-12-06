@@ -2,7 +2,6 @@
 require_once '../../config/config.php';
 require_once '../../config/database.php';
 
-// Asegurar que la sesión esté iniciada
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -19,12 +18,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user = $stmt->fetch();
 
         if ($user && password_verify($password, $user['password'])) {
-            // Guardar variables esenciales en la sesión
             $_SESSION['usuario_id'] = $user['id'];
             $_SESSION['nickname'] = $user['nickname'];
-            $_SESSION['rol'] = $user['rol']; 
+            $_SESSION['rol'] = $user['rol'];
 
-            header('Location: /index.php');
+            header('Location: ' . BASE_URL . '/index.php');
             exit;
         } else {
             $error = "Correo o contraseña incorrectos.";
@@ -51,14 +49,19 @@ require_once '../../includes/header.php';
                     <label class="form-label fw-bold">Correo Electrónico</label>
                     <input type="email" name="email" class="form-control bg-secondary text-white border-0 py-2" required>
                 </div>
-                <div class="mb-3">
+                <div class="mb-2">
                     <label class="form-label fw-bold">Contraseña</label>
                     <input type="password" name="password" class="form-control bg-secondary text-white border-0 py-2" required>
+                </div>
+                <div class="mb-3 text-end">
+                    <a href="recuperar.php" class="text-white text-decoration-none" style="font-size: 0.88rem;">
+                        Olvidé mi contraseña
+                    </a>
                 </div>
                 <button type="submit" class="btn btn-warning w-100 fw-bold py-2 text-dark">Ingresar</button>
             </form>
             <div class="text-center mt-3">
-                <small class="text-muted">¿No tienes cuenta? <a href="register.php" class="text-warning text-decoration-none fw-bold">Regístrate aquí</a></small>
+                <small class="text-white">¿No tienes cuenta? <a href="register.php" class="text-warning text-decoration-none fw-bold">Regístrate aquí</a></small>
             </div>
         </div>
     </div>

@@ -1,7 +1,7 @@
 <?php
 // public/salas/iniciar_draft.php
 // El organizador abre el draft de capitanes. Condiciones:
-//   - 10 titulares y TODOS confirmaron "listo"
+//   - todos los titulares (10 Dota/CS, 8 L4D2) y TODOS confirmaron "listo"
 //   - exactamente 2 capitanes designados
 // El primer pick lo tiene el capitán con menos MMR (compensa).
 require_once __DIR__ . '/../../config/config.php';
@@ -39,8 +39,9 @@ try {
     $eq        = equipos_de_sala($pdo, $sala_id);
     $titulares = array_merge($eq['radiant'], $eq['dire']);
 
-    if (count($titulares) !== 10) {
-        throw new RuntimeException('Se necesitan 10 titulares para el draft (hay ' . count($titulares) . ').');
+    $max_titulares = jugadores_por_sala($sala);
+    if (count($titulares) !== $max_titulares) {
+        throw new RuntimeException('Se necesitan ' . $max_titulares . ' titulares para el draft (hay ' . count($titulares) . ').');
     }
 
     $faltan = [];

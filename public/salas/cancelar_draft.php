@@ -5,6 +5,7 @@
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../includes/helpers.php';
+require_once __DIR__ . '/../../includes/veto_mapas.php';
 
 requiere_login();
 
@@ -37,6 +38,7 @@ try {
     $pdo->prepare('UPDATE sala_jugadores SET draft_equipo = NULL, draft_orden = NULL, listo = 0 WHERE sala_id = ?')
         ->execute([$sala_id]);
     $pdo->prepare("UPDATE salas SET estado = 'esperando', draft_turno = NULL WHERE id = ?")->execute([$sala_id]);
+    veto_reiniciar($pdo, $sala_id);   // CS2: borra el veto de mapas
 
     $pdo->commit();
     redirigir_msg($volver, 'Draft cancelado. Todos deben confirmar "listo" de nuevo.');
